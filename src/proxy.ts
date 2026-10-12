@@ -2,19 +2,60 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/auth';
 import { prisma } from '@/lib/db';
 import { corsPreflightResponse, applyCors } from '@/lib/cors';
+import { isSiteSuspended } from '@/lib/maintenance';
 
 export async function proxy(request: NextRequest) {
   const origin = request.headers.get('origin');
   const pathname = request.nextUrl.pathname;
 
-  // Skip NextAuth routes — let the auth handler process OAuth callbacks cleanly
-  if (pathname.startsWith('/api/auth/')) {
+  // Skip NextAuth routes and internal Next.js / favicon assets
+  if (
+    pathname.startsWith('/api/auth/') ||
+    pathname.startsWith('/_next/') ||
+    pathname === '/favicon.ico' ||
+    pathname === '/icon.png' ||
+    pathname === '/apple-icon.png'
+  ) {
     return NextResponse.next();
   }
 
   // Handle CORS preflight early
   if (request.method === 'OPTIONS') {
     return corsPreflightResponse(origin);
+  }
+
+  // Reversible Maintenance / Hosting Suspension Mode (controlled by SITE_SUSPENDED=true|false)
+  if (isSiteSuspended()) {
+    if (pathname.startsWith('/api/')) {
+      const apiResponse = NextResponse.json(
+        {
+          error: 'HOSTING_EXPIRED',
+          message:
+            'This website is currently unavailable because its hosting subscription has expired. Please renew your hosting plan to restore access.',
+        },
+        { status: 503 }
+      );
+      apiResponse.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      applyCors(apiResponse, origin);
+      return apiResponse;
+    }
+
+    const rewriteUrl = new URL('/hosting-expired', request.url);
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-pathname', pathname);
+    requestHeaders.set('x-site-suspended', 'true');
+
+    const response = NextResponse.rewrite(rewriteUrl, {
+      request: { headers: requestHeaders },
+    });
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+    return response;
+  }
+
+  // When SITE_SUSPENDED=false, redirect direct visits to /hosting-expired back to the homepage
+  if (pathname === '/hosting-expired' || pathname.startsWith('/hosting-expired/')) {
+    return NextResponse.redirect(new URL('/', request.url));
   }
 
   // Admin route protection — login page is public
@@ -76,16 +117,9 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Match all admin and API routes EXCEPT auth.
-  // Auth routes are handled entirely by NextAuth — never proxy them.
+  // Match all page and API routes EXCEPT NextAuth and static Next.js build assets.
   matcher: [
-    '/admin/:path*',
-    '/api/admin/:path*',
-    '/api/leads/:path*',
-    '/api/profile/:path*',
-    '/api/profiles/:path*',
-    '/api/user/:path*',
-    '/api/business-location/:path*',
-    '/premium',
+    '/',
+    '/((?!api/auth|_next/static|_next/image|favicon\\.ico|icon\\.png|apple-icon\\.png).*)',
   ],
 };
