@@ -102,17 +102,17 @@ export function isSiteSuspended(): boolean {
 
   // If an env file on disk was edited after the server started, prioritize the live disk edit
   if (diskSnapshot.maxMtime > STARTUP_TIME + 50 && diskSnapshot.suspended !== undefined) {
-    return parseBool(diskSnapshot.suspended, true);
+    return parseBool(diskSnapshot.suspended, false);
   }
 
   // Otherwise use runtime process.env (which respects CLI overrides like SITE_SUSPENDED=false),
-  // falling back to the disk snapshot or true by default.
+  // falling back to the disk snapshot or false by default.
   const runtimeVal =
     process.env['SITE_SUSPENDED'] ??
     process.env['NEXT_PUBLIC_SITE_SUSPENDED'] ??
     diskSnapshot.suspended;
 
-  return parseBool(runtimeVal, true);
+  return parseBool(runtimeVal, false);
 }
 
 /**

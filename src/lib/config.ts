@@ -59,7 +59,7 @@ function envIntMin(key: string, fallback: number, min: number): number {
 
 export const SITE_URL = env('NEXT_PUBLIC_SITE_URL', 'http://localhost:3000');
 export const SITE_NAME = env('NEXT_PUBLIC_SITE_NAME', 'Rishte Forever');
-export const SITE_SUSPENDED = envBool('SITE_SUSPENDED', true);
+export const SITE_SUSPENDED = envBool('SITE_SUSPENDED', false);
 export const HOSTING_RENEWAL_URL = env('HOSTING_RENEWAL_URL', '');
 export { isSiteSuspended, getHostingRenewalUrl } from './maintenance';
 
