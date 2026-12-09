@@ -72,7 +72,7 @@ export async function getAllProfiles() {
   const dbProfiles = await getAllProfilesRaw();
   return dbProfiles.map((p) =>
     redactProfile(
-      { ...p, dateOfBirth: typeof p.dateOfBirth === 'string' ? p.dateOfBirth : p.dateOfBirth.toISOString() },
+      { ...p, dateOfBirth: typeof p.dateOfBirth === 'string' ? p.dateOfBirth : p.dateOfBirth.toISOString() } as any,
       false, // viewerHasStandardPkg
       false, // viewerHasSecondMarriagePkg
       false, // viewerHasHighProfilePkg

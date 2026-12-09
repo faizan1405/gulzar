@@ -78,7 +78,7 @@ export async function GET(_req: NextRequest, { params }: RouteContext) {
     const pkgAccess = getViewerPackageAccess(viewerProfile, viewerPurchases);
 
     const redacted = redactProfile(
-      targetProfile,
+      targetProfile as any,
       pkgAccess.hasStandard,
       pkgAccess.hasSecondMarriage,
       pkgAccess.hasHighProfile,

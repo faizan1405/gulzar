@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
     if (skip < 0 || isNaN(skip)) skip = 0;
     if (take < 1 || take > 100) take = 50;
 
-    let profiles = await getAllProfilesRaw();
+    let profiles: any[] = await getAllProfilesRaw();
 
     if (gender) profiles = profiles.filter((p: any) => p.gender === gender);
     if (state) profiles = profiles.filter((p: any) => p.state?.toLowerCase().includes(state.toLowerCase()));

@@ -231,7 +231,8 @@ export async function mergeCastes(sourceLabel: string, targetLabel: string) {
       where: { label: targetLabel }
     });
     if (targetOpt) {
-      const updatedAliases = Array.from(new Set([...targetOpt.aliases, sourceLabel]));
+      const existingAliases = Array.isArray(targetOpt.aliases) ? (targetOpt.aliases as string[]) : [];
+      const updatedAliases = Array.from(new Set([...existingAliases, sourceLabel]));
       await prisma.casteOption.update({
         where: { id: targetOpt.id },
         data: { aliases: updatedAliases }
