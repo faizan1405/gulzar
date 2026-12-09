@@ -252,12 +252,9 @@ export async function testDbConnection() {
   return isDbConnected;
 }
 
-/** Deterministically map any string ID to a valid 24-character hex MongoDB ObjectId */
+/** Return string ID as-is for MySQL cuid() compatibility */
 export function getValidObjectId(id: string): string {
-  if (/^[0-9a-fA-F]{24}$/.test(id)) {
-    return id;
-  }
-  return crypto.createHash('md5').update(id).digest('hex').substring(0, 24);
+  return id;
 }
 
 /** Convert null → undefined for Prisma optional string fields */
